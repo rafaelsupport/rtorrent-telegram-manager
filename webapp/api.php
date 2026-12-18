@@ -107,6 +107,11 @@ if (!check_auth($cfg, $webapp_token, $allowed_user_ids)) {
     exit;
 }
 
+// Libera o lock da sessão imediatamente para requisições paralelas (exceto logout)
+if (($_GET['action'] ?? $_POST['action'] ?? '') !== 'logout' && session_status() === PHP_SESSION_ACTIVE) {
+    @session_write_close();
+}
+
 // ------------------------------------------------------------------
 // Comunicação SCGI / XML-RPC com rTorrent
 // ------------------------------------------------------------------

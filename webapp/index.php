@@ -23,6 +23,9 @@ if (isset($_GET['logout'])) {
 }
 
 $is_authenticated = !empty($_SESSION['tg_auth']) && $_SESSION['tg_auth'] === true;
+if (session_status() === PHP_SESSION_ACTIVE) {
+    @session_write_close();
+}
 
 // Se NÃO autenticado, exibe APENAS a tela de bloqueio e encerra
 if (!$is_authenticated) {
@@ -258,8 +261,8 @@ if (!$is_authenticated) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>rTorrent Telegram WebApp</title>
-    <!-- Telegram WebApp SDK -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Telegram WebApp SDK (assíncrono para não bloquear a abertura da tela) -->
+    <script src="https://telegram.org/js/telegram-web-app.js" async onload="if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}"></script>
     <style>
         :root {
             --bg-color: var(--tg-theme-bg-color, #13171f);
@@ -808,6 +811,101 @@ if (!$is_authenticated) {
         }
 
         .torrent-progress-fill.done { background: var(--accent-green); }
+
+        /* Boot Loader & Skeleton Cards */
+        .boot-loader-card {
+            margin: 0 16px 12px;
+            padding: 13px 15px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(30, 36, 48, 0.92));
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .boot-loader-card.error {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.14), rgba(30, 36, 48, 0.95));
+            border-color: rgba(239, 68, 68, 0.4);
+        }
+        .boot-loader-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .boot-timer {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--hint-color);
+            font-variant-numeric: tabular-nums;
+        }
+        .boot-bar-track {
+            width: 100%;
+            height: 5px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.09);
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        .boot-bar-fill {
+            height: 100%;
+            width: 12%;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            transition: width 0.25s ease;
+        }
+        .boot-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 12px;
+            color: var(--hint-color);
+        }
+        .boot-step {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .boot-step.done { color: #34d399; }
+        .boot-step.err { color: #f87171; }
+        .boot-slow-hint {
+            margin-top: 8px;
+            font-size: 11.5px;
+            color: #fbbf24;
+            display: none;
+        }
+        .boot-retry-btn {
+            margin-top: 10px;
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            background: rgba(37, 99, 235, 0.22);
+            color: #93c5fd;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: none;
+        }
+
+        .skeleton-card {
+            background: var(--secondary-bg);
+            border-radius: 14px;
+            padding: 14px 15px;
+            border: 1px solid var(--border-color);
+        }
+        .skeleton-line {
+            height: 12px;
+            border-radius: 6px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.11) 50%, rgba(255,255,255,0.05) 75%);
+            background-size: 200% 100%;
+            animation: skeletonShimmer 1.25s infinite linear;
+        }
+        @keyframes skeletonShimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
         .torrent-progress-fill.error { background: var(--accent-red); }
 
         .torrent-footer {
@@ -1222,11 +1320,40 @@ if (!$is_authenticated) {
             </div>
         </div>
 
+        <!-- Painel de Progresso Inicial -->
+        <div class="boot-loader-card" id="boot-loader-card">
+            <div class="boot-loader-top">
+                <span id="boot-title">⚡ Carregando painel...</span>
+                <span class="boot-timer" id="boot-timer">0.0s</span>
+            </div>
+            <div class="boot-bar-track">
+                <div class="boot-bar-fill" id="boot-bar-fill"></div>
+            </div>
+            <div class="boot-steps">
+                <div class="boot-step" id="boot-step-stats"><span>⏳</span><span>Conectando ao rTorrent (status e disco)...</span></div>
+                <div class="boot-step" id="boot-step-torrents"><span>⏳</span><span>Buscando lista de torrents...</span></div>
+                <div class="boot-step" id="boot-step-rss"><span>⏳</span><span>Carregando feeds RSS...</span></div>
+            </div>
+            <div class="boot-slow-hint" id="boot-slow-hint">⏳ A conexão está demorando mais que o normal, ainda aguardando resposta...</div>
+            <button type="button" class="boot-retry-btn" id="boot-retry-btn">🔄 Tentar Novamente</button>
+        </div>
+
         <!-- Lista de Torrents -->
         <div class="torrents-list" id="torrents-list">
-            <div class="empty-state">
-                <div class="empty-icon">⏳</div>
-                <div>Carregando torrents...</div>
+            <div class="skeleton-card">
+                <div class="skeleton-line" style="width: 78%; margin-bottom: 10px;"></div>
+                <div class="skeleton-line" style="width: 42%; height: 9px; margin-bottom: 10px;"></div>
+                <div class="skeleton-line" style="width: 100%; height: 6px;"></div>
+            </div>
+            <div class="skeleton-card">
+                <div class="skeleton-line" style="width: 65%; margin-bottom: 10px;"></div>
+                <div class="skeleton-line" style="width: 35%; height: 9px; margin-bottom: 10px;"></div>
+                <div class="skeleton-line" style="width: 100%; height: 6px;"></div>
+            </div>
+            <div class="skeleton-card">
+                <div class="skeleton-line" style="width: 84%; margin-bottom: 10px;"></div>
+                <div class="skeleton-line" style="width: 48%; height: 9px; margin-bottom: 10px;"></div>
+                <div class="skeleton-line" style="width: 100%; height: 6px;"></div>
             </div>
         </div>
     </div>
@@ -1392,12 +1519,18 @@ if (!$is_authenticated) {
     <div id="toast"></div>
 
     <script>
-        // Inicialização do Telegram WebApp SDK
-        const tg = window.Telegram?.WebApp;
-        if (tg) {
-            tg.ready();
-            tg.expand();
+        // Inicialização do Telegram WebApp SDK (resiliente ao carregamento async)
+        function getTg() {
+            return window.Telegram?.WebApp || null;
         }
+        function initTelegramSdk() {
+            const tgApp = getTg();
+            if (tgApp) {
+                tgApp.ready();
+                tgApp.expand();
+            }
+        }
+        initTelegramSdk();
 
         let currentMode = 'torrents'; // 'torrents' ou 'rss'
         let currentFilterStatus = 'all';
@@ -1421,13 +1554,16 @@ if (!$is_authenticated) {
         let rssItems = [];
         let downloadedLinks = new Set();
 
-        // API Helper — usa a sessão HTTP autenticada e envia initData se disponível
-        async function api(action, method = 'GET', data = null, isFormData = false, showErrorToast = true) {
+        // API Helper — usa a sessão HTTP autenticada, envia initData se disponível e aplica timeout
+        async function api(action, method = 'GET', data = null, isFormData = false, showErrorToast = true, timeoutMs = 18000) {
             let url = `api.php?action=${action}`;
-            let options = { method };
+            const controller = new AbortController();
+            const timerId = setTimeout(() => controller.abort(), timeoutMs);
+            let options = { method, signal: controller.signal };
 
-            if (tg?.initData) {
-                url += `&init_data=${encodeURIComponent(tg.initData)}`;
+            const tgApp = getTg();
+            if (tgApp?.initData) {
+                url += `&init_data=${encodeURIComponent(tgApp.initData)}`;
             }
 
             if (method === 'POST') {
@@ -1449,18 +1585,22 @@ if (!$is_authenticated) {
                 if (!json.ok) throw new Error(json.error || 'Erro na requisição');
                 return json;
             } catch (err) {
+                const isTimeout = err && err.name === 'AbortError';
+                const finalErr = isTimeout ? new Error(`Tempo esgotado (${Math.round(timeoutMs / 1000)}s)`) : err;
                 if (showErrorToast) {
-                    showToast(`❌ ${err.message}`);
+                    showToast(`❌ ${finalErr.message}`);
                 } else {
-                    console.warn(`[API ${action}]`, err.message);
+                    console.warn(`[API ${action}]`, finalErr.message);
                 }
-                throw err;
+                throw finalErr;
+            } finally {
+                clearTimeout(timerId);
             }
         }
 
         // Haptic Feedback
         function haptic(type = 'light') {
-            tg?.HapticFeedback?.impactOccurred(type);
+            getTg()?.HapticFeedback?.impactOccurred(type);
         }
 
         // Toast Helper
@@ -1726,6 +1866,78 @@ if (!$is_authenticated) {
             });
         }
 
+        // Controle visual do carregamento inicial por etapas
+        const BootProgress = {
+            startedAt: Date.now(),
+            timerHandle: null,
+            active: true,
+            steps: { stats: 'pending', torrents: 'pending', rss: 'pending' },
+            start() {
+                const card = document.getElementById('boot-loader-card');
+                if (!card) return;
+                this.active = true;
+                this.startedAt = Date.now();
+                this.steps = { stats: 'pending', torrents: 'pending', rss: 'pending' };
+                card.style.display = 'block';
+                card.style.opacity = '1';
+                card.classList.remove('error');
+                document.getElementById('boot-title').textContent = '⚡ Carregando painel...';
+                document.getElementById('boot-slow-hint').style.display = 'none';
+                document.getElementById('boot-retry-btn').style.display = 'none';
+                this.setStep('stats', 'pending', 'Conectando ao rTorrent (status e disco)...');
+                this.setStep('torrents', 'pending', 'Buscando lista de torrents...');
+                this.setStep('rss', 'pending', 'Carregando feeds RSS...');
+
+                clearInterval(this.timerHandle);
+                this.timerHandle = setInterval(() => {
+                    const sec = (Date.now() - this.startedAt) / 1000;
+                    const timerEl = document.getElementById('boot-timer');
+                    if (timerEl) timerEl.textContent = `${sec.toFixed(1)}s`;
+                    if (sec >= 5.0 && this.active) {
+                        const slowEl = document.getElementById('boot-slow-hint');
+                        if (slowEl) slowEl.style.display = 'block';
+                    }
+                }, 100);
+            },
+            setStep(key, state, text) {
+                if (!this.active) return;
+                this.steps[key] = state;
+                const el = document.getElementById(`boot-step-${key}`);
+                if (el) {
+                    el.className = 'boot-step' + (state === 'done' ? ' done' : state === 'error' ? ' err' : '');
+                    const icon = state === 'done' ? '✅' : state === 'error' ? '❌' : '⏳';
+                    el.innerHTML = `<span>${icon}</span><span>${escapeHtml(text)}</span>`;
+                }
+                const vals = Object.values(this.steps);
+                const finishedCount = vals.filter(s => s !== 'pending').length;
+                const pct = Math.max(12, Math.round((finishedCount / vals.length) * 100));
+                const fillEl = document.getElementById('boot-bar-fill');
+                if (fillEl) fillEl.style.width = `${pct}%`;
+
+                if (finishedCount === vals.length) {
+                    clearInterval(this.timerHandle);
+                    const hasError = vals.includes('error');
+                    const card = document.getElementById('boot-loader-card');
+                    const slowEl = document.getElementById('boot-slow-hint');
+                    if (slowEl) slowEl.style.display = 'none';
+                    if (hasError) {
+                        if (card) card.classList.add('error');
+                        document.getElementById('boot-title').textContent = '⚠️ Falha ao carregar parte dos dados';
+                        document.getElementById('boot-retry-btn').style.display = 'block';
+                    } else {
+                        document.getElementById('boot-title').textContent = '✅ Painel pronto!';
+                        this.active = false;
+                        setTimeout(() => {
+                            if (card) {
+                                card.style.opacity = '0';
+                                setTimeout(() => { card.style.display = 'none'; }, 260);
+                            }
+                        }, 450);
+                    }
+                }
+            }
+        };
+
         // Carrega Status Geral
         async function loadStats(silent = false) {
             if (isFetchingStats) return;
@@ -1750,8 +1962,10 @@ if (!$is_authenticated) {
 
                 // Badges do Header
                 document.getElementById('mode-cnt-torrents').textContent = data.counts.all || 0;
+                BootProgress.setStep('stats', 'done', `Status e disco carregados (${data.counts.all || 0} torrents)`);
             } catch (e) {
                 console.error(e);
+                BootProgress.setStep('stats', 'error', `Status: ${e.message || 'erro de conexão'}`);
             } finally {
                 isFetchingStats = false;
             }
@@ -1762,7 +1976,7 @@ if (!$is_authenticated) {
             if (isFetchingTorrents) return;
             isFetchingTorrents = true;
             const listEl = document.getElementById('torrents-list');
-            if (showLoader && !allTorrents.length) {
+            if (showLoader && !allTorrents.length && !BootProgress.active) {
                 listEl.innerHTML = `<div class="empty-state"><div class="empty-icon">⏳</div><div>Carregando torrents...</div></div>`;
             }
 
@@ -1778,9 +1992,11 @@ if (!$is_authenticated) {
                 renderLabelPills();
                 updateFilterIndicators();
                 renderTorrents();
+                BootProgress.setStep('torrents', 'done', `${allTorrents.length} torrents carregados`);
             } catch (e) {
+                BootProgress.setStep('torrents', 'error', `Torrents: ${e.message || 'erro de conexão'}`);
                 if (showLoader && !allTorrents.length) {
-                    listEl.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div>Erro ao carregar torrents.</div></div>`;
+                    listEl.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div>Erro ao carregar torrents: ${escapeHtml(e.message || 'falha de rede')}</div></div>`;
                 }
             } finally {
                 isFetchingTorrents = false;
@@ -1835,11 +2051,10 @@ if (!$is_authenticated) {
             listEl.innerHTML = html;
         }
 
+        const HTML_ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
         function escapeHtml(text) {
             if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+            return String(text).replace(/[&<>"']/g, ch => HTML_ESCAPE_MAP[ch]);
         }
 
         // Detalhes do Torrent
@@ -1961,13 +2176,15 @@ if (!$is_authenticated) {
 
         async function loadRssFeeds() {
             try {
-                const data = await api('rss_feeds');
+                const data = await api('rss_feeds', 'GET', null, false, false);
                 if (!data) return;
                 rssFeeds = data.feeds || [];
                 document.getElementById('mode-cnt-rss').textContent = rssFeeds.reduce((acc, f) => acc + (f.count || 0), 0);
                 renderRssTabs();
+                BootProgress.setStep('rss', 'done', `${rssFeeds.length} feeds RSS carregados`);
             } catch (e) {
                 console.error("Erro ao carregar feeds RSS:", e);
+                BootProgress.setStep('rss', 'error', `RSS: ${e.message || 'erro ao carregar'}`);
             }
         }
 
@@ -2193,9 +2410,19 @@ if (!$is_authenticated) {
         // ==========================================
 
         document.addEventListener('DOMContentLoaded', () => {
-            loadStats(false);
-            loadTorrents(true, false);
+            initTelegramSdk();
+            BootProgress.start();
+            loadStats(true);
+            loadTorrents(true, true);
             loadRssFeeds();
+
+            document.getElementById('boot-retry-btn').addEventListener('click', () => {
+                haptic('medium');
+                BootProgress.start();
+                loadStats(true);
+                loadTorrents(true, true);
+                loadRssFeeds();
+            });
 
             // Auto-refresh a cada 5 segundos (com proteção contra sobreposição e verificação de visibilidade)
             autoRefreshInterval = setInterval(() => {
