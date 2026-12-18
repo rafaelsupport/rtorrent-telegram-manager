@@ -1,0 +1,15 @@
+{
+  "bot_token": "SEU_BOT_TOKEN_AQUI",
+  "bot_username": "SEU_BOT_USERNAME",
+  "allowed_user_ids": [
+    123456789
+  ],
+  "scgi_host": "127.0.0.1",
+  "scgi_port": 5000,
+  "download_dir": "/caminho/para/downloads",
+  "page_size": 6,
+  "webapp_token": "GERE_UM_TOKEN_SECRETO_AQUI",
+  "webapp_url": "https://seu-dominio.com/rtorrent-app/",
+  "rutorrent_rss_cache_dir": "/caminho/para/rutorrent/share/users/SEU_USUARIO/settings/rss/cache",
+  "rutorrent_cookies_file": "/caminho/para/rutorrent/share/users/SEU_USUARIO/settings/cookies.dat"
+}

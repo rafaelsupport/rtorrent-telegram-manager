@@ -1,0 +1,28 @@
+# Configurações locais e credenciais
+config.json
+
+# Documentação/memória local do ambiente
+GEMINI.md
+.gemini/
+
+# Logs e arquivos temporários de execução
+*.log
+screenlog.*
+*.pid
+*.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+
+# Sistema / Editores
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
