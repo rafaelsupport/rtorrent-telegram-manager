@@ -470,6 +470,79 @@ if (!$is_authenticated) {
             display: none;
         }
 
+        /* Wrapper com setas de rolagem para listas horizontais (Trackers, Etiquetas, RSS) */
+        .tabs-scroll-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .tabs-scroll-wrap .tabs-container {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .tabs-nav-arrow {
+            display: none;
+            position: absolute;
+            top: 0;
+            bottom: 10px;
+            width: 34px;
+            z-index: 6;
+            border: none;
+            color: var(--text-color);
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 1;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease, color 0.15s ease;
+            padding: 0;
+        }
+
+        .tabs-nav-arrow.left {
+            left: 0;
+            justify-content: flex-start;
+            padding-left: 6px;
+            background: linear-gradient(to right, rgba(19, 23, 31, 0.98) 55%, rgba(19, 23, 31, 0));
+        }
+
+        .tabs-nav-arrow.right {
+            right: 0;
+            justify-content: flex-end;
+            padding-right: 6px;
+            background: linear-gradient(to left, rgba(19, 23, 31, 0.98) 55%, rgba(19, 23, 31, 0));
+        }
+
+        .tabs-nav-arrow.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .tabs-nav-arrow:hover {
+            color: var(--button-color);
+        }
+
+        /* Desktop (mouse): habilita setas/drag nas barras horizontais */
+        @media (hover: hover) and (pointer: fine) {
+            .tabs-nav-arrow {
+                display: flex;
+            }
+
+            .tabs-scroll-wrap .tabs-container {
+                cursor: grab;
+            }
+
+            .tabs-scroll-wrap .tabs-container.dragging {
+                cursor: grabbing;
+                user-select: none;
+            }
+        }
+
         .tab-btn {
             background: var(--secondary-bg);
             border: 1px solid var(--border-color);
@@ -1083,20 +1156,32 @@ if (!$is_authenticated) {
             </div>
 
             <!-- 1. ABAS DE STATUS -->
-            <div class="tabs-container filter-pills-row" id="pills-status">
-                <button class="tab-btn active" data-status="all">📋 Todos <span class="tab-badge" id="cnt-status-all">0</span></button>
-                <button class="tab-btn" data-status="downloading">📥 Baixando <span class="tab-badge" id="cnt-status-downloading">0</span></button>
-                <button class="tab-btn" data-status="completed">✅ Finalizado <span class="tab-badge" id="cnt-status-completed">0</span></button>
-                <button class="tab-btn" data-status="active">⚡ Ativos <span class="tab-badge" id="cnt-status-active">0</span></button>
-                <button class="tab-btn" data-status="inactive">💤 Inativos <span class="tab-badge" id="cnt-status-inactive">0</span></button>
-                <button class="tab-btn" data-status="error">⚠️ Erro <span class="tab-badge" id="cnt-status-error">0</span></button>
+            <div class="tabs-scroll-wrap" id="wrap-pills-status">
+                <button type="button" class="tabs-nav-arrow left" aria-label="Rolar para esquerda">‹</button>
+                <div class="tabs-container filter-pills-row" id="pills-status">
+                    <button class="tab-btn active" data-status="all">📋 Todos <span class="tab-badge" id="cnt-status-all">0</span></button>
+                    <button class="tab-btn" data-status="downloading">📥 Baixando <span class="tab-badge" id="cnt-status-downloading">0</span></button>
+                    <button class="tab-btn" data-status="completed">✅ Finalizado <span class="tab-badge" id="cnt-status-completed">0</span></button>
+                    <button class="tab-btn" data-status="active">⚡ Ativos <span class="tab-badge" id="cnt-status-active">0</span></button>
+                    <button class="tab-btn" data-status="inactive">💤 Inativos <span class="tab-badge" id="cnt-status-inactive">0</span></button>
+                    <button class="tab-btn" data-status="error">⚠️ Erro <span class="tab-badge" id="cnt-status-error">0</span></button>
+                </div>
+                <button type="button" class="tabs-nav-arrow right" aria-label="Rolar para direita">›</button>
             </div>
 
             <!-- 2. ABAS DE TRACKERS (GERADAS DINAMICAMENTE) -->
-            <div class="tabs-container filter-pills-row" id="pills-tracker" style="display: none;"></div>
+            <div class="tabs-scroll-wrap" id="wrap-pills-tracker" style="display: none;">
+                <button type="button" class="tabs-nav-arrow left" aria-label="Rolar para esquerda">‹</button>
+                <div class="tabs-container filter-pills-row" id="pills-tracker"></div>
+                <button type="button" class="tabs-nav-arrow right" aria-label="Rolar para direita">›</button>
+            </div>
 
             <!-- 3. ABAS DE ETIQUETAS (GERADAS DINAMICAMENTE) -->
-            <div class="tabs-container filter-pills-row" id="pills-label" style="display: none;"></div>
+            <div class="tabs-scroll-wrap" id="wrap-pills-label" style="display: none;">
+                <button type="button" class="tabs-nav-arrow left" aria-label="Rolar para esquerda">‹</button>
+                <div class="tabs-container filter-pills-row" id="pills-label"></div>
+                <button type="button" class="tabs-nav-arrow right" aria-label="Rolar para direita">›</button>
+            </div>
         </div>
 
         <!-- SEARCH BAR (RSS) -->
@@ -1106,9 +1191,13 @@ if (!$is_authenticated) {
         </div>
 
         <!-- RSS FEEDS SELECTOR TABS -->
-        <div class="tabs-container" id="rss-tabs-bar" style="display: none;">
-            <button class="tab-btn active" data-rss-feed="all">🌟 Todos os Feeds</button>
-            <!-- feeds carregados dinamicamente -->
+        <div class="tabs-scroll-wrap" id="wrap-rss-tabs-bar" style="display: none;">
+            <button type="button" class="tabs-nav-arrow left" aria-label="Rolar para esquerda">‹</button>
+            <div class="tabs-container" id="rss-tabs-bar">
+                <button class="tab-btn active" data-rss-feed="all">🌟 Todos os Feeds</button>
+                <!-- feeds carregados dinamicamente -->
+            </div>
+            <button type="button" class="tabs-nav-arrow right" aria-label="Rolar para direita">›</button>
         </div>
     </div>
 
@@ -1419,6 +1508,7 @@ if (!$is_authenticated) {
                 const el = document.getElementById(`cnt-status-${k}`);
                 if (el) el.textContent = v;
             }
+            updateScrollArrows(document.getElementById('pills-status'));
         }
 
         // Renderiza as pílulas de filtro por Tracker
@@ -1454,7 +1544,9 @@ if (!$is_authenticated) {
                 `;
             });
 
+            const prevScroll = container.scrollLeft;
             container.innerHTML = html;
+            container.scrollLeft = prevScroll;
 
             container.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -1465,6 +1557,8 @@ if (!$is_authenticated) {
                     renderTorrents();
                 });
             });
+
+            updateScrollArrows(container);
         }
 
         // Renderiza as pílulas de filtro por Etiqueta
@@ -1513,7 +1607,9 @@ if (!$is_authenticated) {
                 </button>
             `;
 
+            const prevScroll = container.scrollLeft;
             container.innerHTML = html;
+            container.scrollLeft = prevScroll;
 
             container.querySelectorAll('.tab-btn[data-label]').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -1533,6 +1629,8 @@ if (!$is_authenticated) {
                     openModal('modal-create-label');
                 });
             }
+
+            updateScrollArrows(container);
         }
 
         // Atualiza os pontinhos indicadores de filtro ativo e o botão de limpar
@@ -1884,7 +1982,9 @@ if (!$is_authenticated) {
                 tabsHtml += `<button class="tab-btn ${isActive}" data-rss-feed="${f.hash}">${escapeHtml(f.label)} <span class="tab-badge">${f.count}</span></button>`;
             });
 
+            const prevScroll = container.scrollLeft;
             container.innerHTML = tabsHtml;
+            container.scrollLeft = prevScroll;
 
             // Ativa eventos das abas do RSS
             container.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1896,6 +1996,8 @@ if (!$is_authenticated) {
                     loadRssItems(true);
                 });
             });
+
+            updateScrollArrows(container);
         }
 
         async function loadRssItems(showLoader = false) {
@@ -1981,6 +2083,112 @@ if (!$is_authenticated) {
         }
 
         // ==========================================
+        // NAVEGAÇÃO HORIZONTAL PARA DESKTOP (SETAS, RODA DO MOUSE E DRAG)
+        // ==========================================
+        function updateScrollArrows(container) {
+            if (!container) return;
+            const wrap = container.closest('.tabs-scroll-wrap');
+            if (!wrap) return;
+            const leftBtn = wrap.querySelector('.tabs-nav-arrow.left');
+            const rightBtn = wrap.querySelector('.tabs-nav-arrow.right');
+            if (!leftBtn || !rightBtn) return;
+
+            const maxScroll = container.scrollWidth - container.clientWidth;
+            if (maxScroll <= 4) {
+                leftBtn.classList.remove('visible');
+                rightBtn.classList.remove('visible');
+                return;
+            }
+            leftBtn.classList.toggle('visible', container.scrollLeft > 4);
+            rightBtn.classList.toggle('visible', container.scrollLeft < maxScroll - 4);
+        }
+
+        function initHorizontalScrollBar(container) {
+            if (!container || container.dataset.scrollBound === '1') return;
+            container.dataset.scrollBound = '1';
+
+            const wrap = container.closest('.tabs-scroll-wrap');
+            if (wrap) {
+                const leftBtn = wrap.querySelector('.tabs-nav-arrow.left');
+                const rightBtn = wrap.querySelector('.tabs-nav-arrow.right');
+                if (leftBtn) {
+                    leftBtn.addEventListener('click', () => {
+                        const step = Math.max(150, Math.round(container.clientWidth * 0.65));
+                        container.scrollBy({ left: -step, behavior: 'smooth' });
+                    });
+                }
+                if (rightBtn) {
+                    rightBtn.addEventListener('click', () => {
+                        const step = Math.max(150, Math.round(container.clientWidth * 0.65));
+                        container.scrollBy({ left: step, behavior: 'smooth' });
+                    });
+                }
+            }
+
+            // Rolar horizontalmente com a rodinha do mouse
+            container.addEventListener('wheel', (e) => {
+                if (container.scrollWidth <= container.clientWidth + 2) return;
+                if (Math.abs(e.deltaY) >= Math.abs(e.deltaX) && e.deltaY !== 0) {
+                    e.preventDefault();
+                    container.scrollLeft += e.deltaY;
+                }
+            }, { passive: false });
+
+            // Clicar e arrastar com o mouse
+            let isDown = false;
+            let startX = 0;
+            let scrollStart = 0;
+            let didDrag = false;
+            let suppressNextClick = false;
+
+            container.addEventListener('mousedown', (e) => {
+                if (e.button !== 0 || container.scrollWidth <= container.clientWidth + 2) return;
+                isDown = true;
+                didDrag = false;
+                startX = e.pageX;
+                scrollStart = container.scrollLeft;
+                container.classList.add('dragging');
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                const dx = e.pageX - startX;
+                if (Math.abs(dx) > 5) didDrag = true;
+                if (didDrag) {
+                    container.scrollLeft = scrollStart - dx;
+                }
+            });
+
+            const stopDrag = () => {
+                if (!isDown) return;
+                isDown = false;
+                container.classList.remove('dragging');
+                if (didDrag) {
+                    suppressNextClick = true;
+                    setTimeout(() => { suppressNextClick = false; }, 0);
+                }
+            };
+            window.addEventListener('mouseup', stopDrag);
+            container.addEventListener('mouseleave', () => {
+                if (isDown && !didDrag) {
+                    isDown = false;
+                    container.classList.remove('dragging');
+                }
+            });
+
+            container.addEventListener('click', (e) => {
+                if (suppressNextClick) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    suppressNextClick = false;
+                }
+            }, true);
+
+            container.addEventListener('scroll', () => updateScrollArrows(container), { passive: true });
+            updateScrollArrows(container);
+        }
+
+        // ==========================================
         // EVENTOS GERAIS E INICIALIZAÇÃO
         // ==========================================
 
@@ -2039,7 +2247,22 @@ if (!$is_authenticated) {
             const viewRss = document.getElementById('view-rss');
             const torrentsControls = document.getElementById('torrents-controls');
             const rssSearchBox = document.getElementById('rss-search-box');
-            const rssTabsBar = document.getElementById('rss-tabs-bar');
+            const wrapRssTabsBar = document.getElementById('wrap-rss-tabs-bar');
+            const pillsStatusEl = document.getElementById('pills-status');
+            const pillsTrackerEl = document.getElementById('pills-tracker');
+            const pillsLabelEl = document.getElementById('pills-label');
+            const rssTabsBarEl = document.getElementById('rss-tabs-bar');
+
+            initHorizontalScrollBar(pillsStatusEl);
+            initHorizontalScrollBar(pillsTrackerEl);
+            initHorizontalScrollBar(pillsLabelEl);
+            initHorizontalScrollBar(rssTabsBarEl);
+            window.addEventListener('resize', () => {
+                updateScrollArrows(pillsStatusEl);
+                updateScrollArrows(pillsTrackerEl);
+                updateScrollArrows(pillsLabelEl);
+                updateScrollArrows(rssTabsBarEl);
+            });
 
             modeTorrentsBtn.addEventListener('click', () => {
                 if (currentMode === 'torrents') return;
@@ -2051,8 +2274,13 @@ if (!$is_authenticated) {
                 viewRss.style.display = 'none';
                 torrentsControls.style.display = 'block';
                 rssSearchBox.style.display = 'none';
-                rssTabsBar.style.display = 'none';
+                wrapRssTabsBar.style.display = 'none';
                 renderTorrents();
+                requestAnimationFrame(() => {
+                    updateScrollArrows(pillsStatusEl);
+                    updateScrollArrows(pillsTrackerEl);
+                    updateScrollArrows(pillsLabelEl);
+                });
             });
 
             modeRssBtn.addEventListener('click', () => {
@@ -2065,7 +2293,8 @@ if (!$is_authenticated) {
                 viewRss.style.display = 'block';
                 torrentsControls.style.display = 'none';
                 rssSearchBox.style.display = 'block';
-                rssTabsBar.style.display = 'flex';
+                wrapRssTabsBar.style.display = 'flex';
+                requestAnimationFrame(() => updateScrollArrows(rssTabsBarEl));
                 loadRssItems(true);
             });
 
@@ -2077,9 +2306,15 @@ if (!$is_authenticated) {
                     btn.classList.add('active');
                     activeFilterDimension = btn.dataset.type;
 
-                    document.getElementById('pills-status').style.display = activeFilterDimension === 'status' ? 'flex' : 'none';
-                    document.getElementById('pills-tracker').style.display = activeFilterDimension === 'tracker' ? 'flex' : 'none';
-                    document.getElementById('pills-label').style.display = activeFilterDimension === 'label' ? 'flex' : 'none';
+                    document.getElementById('wrap-pills-status').style.display = activeFilterDimension === 'status' ? 'flex' : 'none';
+                    document.getElementById('wrap-pills-tracker').style.display = activeFilterDimension === 'tracker' ? 'flex' : 'none';
+                    document.getElementById('wrap-pills-label').style.display = activeFilterDimension === 'label' ? 'flex' : 'none';
+
+                    requestAnimationFrame(() => {
+                        if (activeFilterDimension === 'status') updateScrollArrows(pillsStatusEl);
+                        if (activeFilterDimension === 'tracker') updateScrollArrows(pillsTrackerEl);
+                        if (activeFilterDimension === 'label') updateScrollArrows(pillsLabelEl);
+                    });
                 });
             });
 
